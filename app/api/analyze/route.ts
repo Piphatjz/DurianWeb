@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid file type. Please upload an image." }, { status: 400 })
     }
 
-    // ตรวจสอบขนาดไฟล์ (จำกัดที่ 10MB)
+    // ตรวจสอบขนาดไฟล
     if (image.size > 10 * 1024 * 1024) {
       return NextResponse.json({ error: "File too large. Please upload an image smaller than 10MB." }, { status: 400 })
     }
