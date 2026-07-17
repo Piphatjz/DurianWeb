@@ -7,14 +7,14 @@ import io
 import os
 import logging
 
-# ตั้งค่า logging
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
-CORS(app)  # อนุญาตให้ frontend เรียกใช้ API
+CORS(app)  
 
-# กำหนดชื่อคลาสตามโมเดลของคุณ
+
 CLASS_NAMES = [
     'ALGAL_LEAF_SPOT',
     'ALLOCARIDARA_ATTACK', 
@@ -23,7 +23,6 @@ CLASS_NAMES = [
     'PHOMOPSIS_LEAF_SPOT'
 ]
 
-# ตัวแปรสำหรับเก็บโมเดล
 model = None
 
 def load_model(model_path):
@@ -42,20 +41,15 @@ def load_model(model_path):
 def preprocess_image(image, target_size=(224, 224)):
     """ประมวลผลภาพก่อนส่งเข้าโมเดล"""
     try:
-        # แปลงเป็น RGB ถ้าเป็น RGBA
         if image.mode != 'RGB':
             image = image.convert('RGB')
         
-        # ปรับขนาดภาพ
         image = image.resize(target_size)
         
-        # แปลงเป็น numpy array
         img_array = np.array(image)
         
-        # Normalize pixel values (0-1)
         img_array = img_array.astype(np.float32) / 255.0
         
-        # เพิ่มมิติ batch
         img_array = np.expand_dims(img_array, axis=0)
         
         return img_array
@@ -69,15 +63,12 @@ def predict_disease(image_array):
         if model is None:
             return None, "Model not loaded"
         
-        # ทำนาย
         predictions = model.predict(image_array)
         
-        # หาคลาสที่มีความน่าจะเป็นสูงสุด
         predicted_class_index = np.argmax(predictions[0])
         confidence = float(predictions[0][predicted_class_index])
         predicted_class = CLASS_NAMES[predicted_class_index]
         
-        # สร้าง dictionary ของความน่าจะเป็นทั้งหมด
         probabilities = {}
         for i, class_name in enumerate(CLASS_NAMES):
             probabilities[class_name] = float(predictions[0][i])
@@ -105,7 +96,6 @@ def health_check():
 def predict():
     """API endpoint สำหรับทำนายโรค"""
     try:
-        # ตรวจสอบว่ามีไฟล์ภาพหรือไม่
         if 'image' not in request.files:
             return jsonify({'error': 'No image file provided'}), 400
         
@@ -113,28 +103,23 @@ def predict():
         if file.filename == '':
             return jsonify({'error': 'No image file selected'}), 400
         
-        # ตรวจสอบว่าโมเดลโหลดแล้วหรือไม่
         if model is None:
             return jsonify({'error': 'Model not loaded'}), 500
         
-        # อ่านและประมวลผลภาพ
         try:
             image = Image.open(io.BytesIO(file.read()))
             logger.info(f"Image received: {image.size}, mode: {image.mode}")
         except Exception as e:
             return jsonify({'error': f'Invalid image file: {str(e)}'}), 400
         
-        # ประมวลผลภาพ
         processed_image = preprocess_image(image)
         if processed_image is None:
             return jsonify({'error': 'Failed to preprocess image'}), 500
         
-        # ทำนาย
         result, error = predict_disease(processed_image)
         if error:
             return jsonify({'error': f'Prediction failed: {error}'}), 500
         
-        # กำหนดระดับความรุนแรง
         severity = 'ปกติ'
         if result['predicted_class'] != 'HEALTHY_LEAF':
             if result['confidence'] >= 0.9:
@@ -174,18 +159,16 @@ def model_info():
     })
 
 if __name__ == '__main__':
-    # กำหนดพาธของโมเดล
-    MODEL_PATH = 'your_model_name.h5'  # เปลี่ยนเป็นชื่อไฟล์จริง
+    MODEL_PATH = 'durian.h5'  
     
-    # โหลดโมเดล
     if os.path.exists(MODEL_PATH):
         if load_model(MODEL_PATH):
-            print(f"✅ Model loaded successfully!")
-            print(f"🚀 Starting server...")
+            print(f" Model loaded successfully!")
+            print(f" Starting server...")
             app.run(host='0.0.0.0', port=5000, debug=True)
         else:
             print("❌ Failed to load model. Please check the model file.")
     else:
         print(f"❌ Model file not found: {MODEL_PATH}")
-        print("📝 Please place your .h5 model file in the same directory as this script.")
-        print("💡 You can also update the MODEL_PATH variable to point to your model file.")
+        print(" Please place your .h5 model file in the same directory as this script.")
+        print(" You can also update the MODEL_PATH variable to point to your model file.")
