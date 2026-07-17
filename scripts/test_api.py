@@ -38,7 +38,7 @@ def test_model_info():
         return False
 
 if __name__ == '__main__':
-    print("🧪 Testing API endpoints...")
+    print("Testing API endpoints...")
     
     # ทดสอบ health check
     if test_health():
